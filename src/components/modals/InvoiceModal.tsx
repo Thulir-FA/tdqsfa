@@ -4,7 +4,8 @@ import { DEPARTMENTS } from '../../data/initialData';
 import { formatCurrency } from '../../utils/export';
 import { X, CheckSquare, Plus, Trash2 } from 'lucide-react';
 
-const UNIT_OPTIONS = ['Lump Sum', 'Sheet', 'Ton', 'Package', 'Other'];
+const STANDARD_UNITS = ['Lump Sum', 'Sheet', 'Ton', 'Package'];
+const UNIT_OPTIONS = [...STANDARD_UNITS, 'Other'];
 const DUE_DATE_OPTIONS = [7, 15, 30];
 
 interface InvoiceModalProps {
@@ -35,7 +36,6 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   const [paidAmount, setPaidAmount] = useState<number>(0);
   const [notes, setNotes] = useState('');
   const [paymentTerms, setPaymentTerms] = useState('');
-  const [customUnit, setCustomUnit] = useState('');
 
   const [items, setItems] = useState<LineItem[]>([
     { id: 'item_inv_1', description: '', quantity: 1, unit: 'Lump Sum', unitPrice: 0, amount: 0 },
@@ -98,13 +98,18 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
     if (field === 'quantity' || field === 'unitPrice') {
       item.amount = (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0);
     }
-    if (field === 'unit' && val !== 'Other') setCustomUnit('');
     updated[index] = item;
     setItems(updated);
   };
 
+  // Add Item: duplicate the last line so the user keeps the same description / qty / unit / rate.
+  // Falls back to a blank Lump Sum row only when there is no previous line to copy.
   const addItemRow = () => {
-    setItems([...items, { id: `li_inv_${Date.now()}_${items.length}`, description: '', quantity: 1, unit: 'Lump Sum', unitPrice: 0, amount: 0 }]);
+    const lastItem = items[items.length - 1];
+    const newItem: LineItem = lastItem
+      ? { ...lastItem, id: `li_inv_${Date.now()}_${items.length}` }
+      : { id: `li_inv_${Date.now()}_${items.length}`, description: '', quantity: 1, unit: 'Lump Sum', unitPrice: 0, amount: 0 };
+    setItems([...items, newItem]);
   };
 
   const removeItemRow = (index: number) => {
@@ -220,31 +225,34 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               </button>
             </div>
             <div className="space-y-2">
-              {items.map((item, idx) => (
+              {items.map((item, idx) => {
+                const isStandardUnit = STANDARD_UNITS.includes(item.unit);
+                return (
                 <div key={item.id || idx} className="grid grid-cols-12 gap-2 items-center bg-slate-950 border border-slate-800 p-2.5 rounded-xl">
                   <div className="col-span-5">
                     <input type="text" placeholder="Item description" value={item.description} onChange={(e) => handleItemChange(idx, 'description', e.target.value)} className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-white" />
                   </div>
                   <div className="col-span-1">
-                    <input type="number" placeholder="Qty" min="1" value={item.quantity} onChange={(e) => handleItemChange(idx, 'quantity', parseFloat(e.target.value) || 0)} className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-white text-right" />
+                    <input type="number" placeholder="Qty" min="0" step="any" value={item.quantity} onChange={(e) => handleItemChange(idx, 'quantity', parseFloat(e.target.value) || 0)} className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-white text-right" />
                   </div>
                   <div className="col-span-2">
-                    {item.unit === 'Other' ? (
-                      <input type="text" placeholder="Unit" value={customUnit} onChange={(e) => { setCustomUnit(e.target.value); handleItemChange(idx, 'unit', e.target.value); }} className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-white" />
-                    ) : (
+                    {isStandardUnit ? (
                       <select value={item.unit} onChange={(e) => handleItemChange(idx, 'unit', e.target.value)} className="w-full bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-1.5 text-white">
                         {UNIT_OPTIONS.map((u) => (<option key={u} value={u}>{u}</option>))}
                       </select>
+                    ) : (
+                      <input type="text" placeholder="Type unit..." value={item.unit === 'Other' ? '' : item.unit} onChange={(e) => handleItemChange(idx, 'unit', e.target.value)} className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-white" />
                     )}
                   </div>
                   <div className="col-span-3">
-                    <input type="number" placeholder="Price" value={item.unitPrice} onChange={(e) => handleItemChange(idx, 'unitPrice', parseFloat(e.target.value) || 0)} className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-white text-right font-mono" />
+                    <input type="number" placeholder="Price" min="0" step="any" value={item.unitPrice} onChange={(e) => handleItemChange(idx, 'unitPrice', parseFloat(e.target.value) || 0)} className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-white text-right font-mono" />
                   </div>
                   <div className="col-span-1 text-center">
                     <button type="button" onClick={() => removeItemRow(idx)} className="text-slate-500 hover:text-rose-400 transition-colors p-1"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
