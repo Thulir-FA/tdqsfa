@@ -508,7 +508,7 @@ export default function App() {
             onDeleteVendor={handleDeleteVendor}
             onOpenCreateQuotation={() => {
               setEditingQuotation(null);
-              setSuggestedQteNo(getNextDocNo('TDQS-QTE', quotations, QTE_FINALIZED));
+              setSuggestedQteNo(getNextDocNo('TDQS-QTN', quotations, QTE_FINALIZED));
               setIsQuotationModalOpen(true);
             }}
             onOpenEditQuotation={(q) => { setEditingQuotation(q); setSuggestedQteNo(q.quotationNo); setIsQuotationModalOpen(true); }}
