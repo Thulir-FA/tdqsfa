@@ -153,9 +153,6 @@ export const ViewInvoiceModal: React.FC<ViewInvoiceModalProps> = ({
               {(doc.notes || '').split('\n').filter(l => l.trim() !== '').map((line, i) => (
                 <p key={i} className="m-0 leading-relaxed">{line}</p>
               ))}
-              {isInvoice && inv!.notes && (
-                <p className="m-0 leading-relaxed">{inv!.notes}</p>
-              )}
             </div>
           )}
 
