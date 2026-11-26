@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import type { DepartmentId, Quotation, Invoice, Receipt, CompanySettings } from '../../types';
-import { Filter, Plus, Save, X, Edit } from 'lucide-react';
+import { Filter, Plus, Save, X } from 'lucide-react';
 
 interface LedgerTabProps {
   deptId: DepartmentId;
@@ -123,6 +123,24 @@ export const LedgerTab: React.FC<LedgerTabProps> = ({
     }
   };
 
+  const handleCancelPO = () => {
+    setEditingPO(null);
+    setPoNo('');
+    setPoDate('');
+  };
+
+  const startEditPO = (quote: Quotation) => {
+    setEditingPO(quote.id);
+    setPoNo(quote.purchaseOrderNo ?? '');
+    setPoDate(quote.purchaseOrderDate ?? '');
+  };
+
+  const startAddPO = (quote: Quotation) => {
+    setEditingPO(quote.id);
+    setPoNo('');
+    setPoDate('');
+  };
+
   return (
     <div className="space-y-4">
       {/* Filter */}
@@ -172,22 +190,36 @@ export const LedgerTab: React.FC<LedgerTabProps> = ({
                             <span className="text-zinc-600">/</span>
                             <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border whitespace-nowrap ${statusStyle(group.quote.status)}`}>{group.quote.status}</span>
                             <span className="text-zinc-700">|</span>
-                            {group.quote.purchaseOrderNo ? (
-                              <span className="text-sm text-zinc-300 whitespace-nowrap font-mono">
-                                PO: {group.quote.purchaseOrderNo}
-                                {group.quote.purchaseOrderDate && <span className="text-zinc-400 ml-1.5">/ Dated: {formatDate(group.quote.purchaseOrderDate)}</span>}
-                              </span>
-                           
-                            ) : editingPO === group.quote.id ? (
+
+                            {/* PO cell — check "editing this row" FIRST so Edit PO actually opens the editor */}
+                            {editingPO === group.quote.id ? (
                               <div className="flex items-center gap-1.5">
                                 <span className="text-sm text-zinc-500">PO:</span>
                                 <input type="text" placeholder="Number" value={poNo} onChange={(e) => setPoNo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSavePO()} className="bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs rounded-lg px-2.5 py-1.5 w-28 focus:ring-1 focus:ring-emerald-500 outline-none" autoFocus />
                                 <input type="date" value={poDate} onChange={(e) => setPoDate(e.target.value)} className="bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-emerald-500 outline-none" />
-                                <button onClick={handleSavePO} className="p-1.5 bg-emerald-700 hover:bg-emerald-600 rounded-lg text-white transition-colors"><Save className="w-3.5 h-3.5" /></button>
-                                <button onClick={() => { setEditingPO(null); setPoNo(''); setPoDate(''); }} className="p-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-zinc-400 transition-colors"><X className="w-3.5 h-3.5" /></button>
+                                <button onClick={handleSavePO} className="p-1.5 bg-emerald-700 hover:bg-emerald-600 rounded-lg text-white transition-colors" title="Save PO"><Save className="w-3.5 h-3.5" /></button>
+                                <button onClick={handleCancelPO} className="p-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-zinc-400 transition-colors" title="Cancel"><X className="w-3.5 h-3.5" /></button>
+                              </div>
+                            ) : group.quote.purchaseOrderNo ? (
+                              <div className="flex items-center gap-2 whitespace-nowrap">
+                                <span className="text-sm text-zinc-300 font-mono">
+                                  PO: {group.quote.purchaseOrderNo}
+                                  {group.quote.purchaseOrderDate && <span className="text-zinc-400 ml-1.5">/ Dated: {formatDate(group.quote.purchaseOrderDate)}</span>}
+                                </span>
+                                <button
+                                  onClick={() => startEditPO(group.quote!)}
+                                  className="text-zinc-500 hover:text-emerald-400 transition-colors p-0.5"
+                                  title="Edit PO"
+                                  type="button"
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                                    <path d="m15 5 4 4" />
+                                  </svg>
+                                </button>
                               </div>
                             ) : (
-                              <button onClick={() => setEditingPO(group.quote!.id)} className="flex items-center gap-1 text-xs text-zinc-500 hover:text-emerald-400 transition-colors px-2 py-1 rounded-lg hover:bg-zinc-800">
+                              <button onClick={() => startAddPO(group.quote!)} className="flex items-center gap-1 text-xs text-zinc-500 hover:text-emerald-400 transition-colors px-2 py-1 rounded-lg hover:bg-zinc-800">
                                 <Plus className="w-3.5 h-3.5" /><span>Add PO</span>
                               </button>
                             )}
@@ -195,20 +227,6 @@ export const LedgerTab: React.FC<LedgerTabProps> = ({
                         ) : (
                           <span className="text-sm text-zinc-500 italic">Direct Invoice — {group.groupName}</span>
                         )}
-                         <button
-                              onClick={() => {
-                              const quote = group.quote;
-                              if (!quote) return;
-                              setEditingPO(quote.id);
-                              setPoNo(quote.purchaseOrderNo ?? '');
-                              setPoDate(quote.purchaseOrderDate ?? '');
-                                }}
-                             className="text-zinc-500 hover:text-emerald-400 transition-colors p-0.5"title="Edit PO"type="button">
-                              <svg xmlns="http://www.w3.org/2000/svg"className="w-3.5 h-3.5"viewBox="0 0 24 24"fill="none"stroke="currentColor"strokeWidth="2"strokeLinecap="round"strokeLinejoin="round">
-                              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                              <path d="m15 5 4 4" />
-                              </svg>
-                            </button>
                       </div>
                     </td>
                   </tr>
