@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import type { DepartmentId, Quotation, Invoice, Receipt, CompanySettings } from '../../types';
-import { Filter, Plus, Save, X } from 'lucide-react';
+import { Filter, Plus, Save, X, Edit } from 'lucide-react';
 
 interface LedgerTabProps {
   deptId: DepartmentId;
