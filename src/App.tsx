@@ -483,7 +483,7 @@ export default function App() {
             }}
             onOpenCreateQuotation={() => {
               setEditingQuotation(null);
-              setSuggestedQteNo(getNextDocNo('TDQS-QTE', quotations, QTE_FINALIZED));
+              setSuggestedQteNo(getNextDocNo('TDQS-QTN', quotations, QTE_FINALIZED));
               setIsQuotationModalOpen(true);
             }}
             onOpenCreateExpense={() => setIsTransactionModalOpen(true)}
